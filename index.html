@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Baraja Francesa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --felt: #1a5c3a;
+      --felt-deep: #0f3d27;
+      --felt-light: #2a7a4f;
+      --ink: #1a1a18;
+      --paper: #f7f3ea;
+      --paper-edge: #e8e0d0;
+      --red: #c0392b;
+      --gold: #c9a227;
+      --muted: rgba(247, 243, 234, 0.72);
+      --shadow: rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100dvh;
+      font-family: "Outfit", sans-serif;
+      color: var(--paper);
+      background:
+        radial-gradient(ellipse 120% 80% at 50% 0%, var(--felt-light) 0%, transparent 55%),
+        radial-gradient(ellipse 90% 60% at 80% 100%, #0a2e1c 0%, transparent 50%),
+        linear-gradient(160deg, var(--felt) 0%, var(--felt-deep) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1.25rem 3rem;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .table {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 42rem);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.75rem;
+    }
+
+    header {
+      text-align: center;
+      animation: rise 0.7s ease-out both;
+    }
+
+    header h1 {
+      font-family: "Fraunces", serif;
+      font-weight: 700;
+      font-size: clamp(2.25rem, 6vw, 3.25rem);
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      text-shadow: 0 2px 12px var(--shadow);
+    }
+
+    header p {
+      margin-top: 0.5rem;
+      font-size: 1rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .stage {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: end;
+      gap: 1.5rem;
+      min-height: 16rem;
+      animation: rise 0.7s ease-out 0.12s both;
+    }
+
+    .pile-side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+    }
+
+    .deck-stack {
+      position: relative;
+      width: 6.5rem;
+      height: 9.5rem;
+    }
+
+    .deck-stack .back {
+      position: absolute;
+      inset: 0;
+      border-radius: 0.55rem;
+      background:
+        repeating-linear-gradient(
+          45deg,
+          #1e3a5f,
+          #1e3a5f 4px,
+          #254a75 4px,
+          #254a75 8px
+        );
+      border: 3px solid var(--paper);
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+    }
+
+    .deck-stack .back:nth-child(1) { transform: translate(0, 0); }
+    .deck-stack .back:nth-child(2) { transform: translate(-2px, -2px); }
+    .deck-stack .back:nth-child(3) { transform: translate(-4px, -4px); }
+
+    .deck-stack.empty .back {
+      opacity: 0.25;
+      background: transparent;
+      border-style: dashed;
+      border-color: rgba(247, 243, 234, 0.35);
+      box-shadow: none;
+    }
+
+    .discard-stack {
+      position: relative;
+      width: 6.5rem;
+      height: 9.5rem;
+    }
+
+    .discard-stack .slot {
+      position: absolute;
+      inset: 0;
+      border-radius: 0.55rem;
+      border: 2px dashed rgba(247, 243, 234, 0.28);
+    }
+
+    .discard-stack .card {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      animation: none;
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.8) inset,
+        0 6px 16px var(--shadow);
+    }
+
+    .discard-stack .card.under-1 { transform: translate(-3px, -3px); z-index: 1; }
+    .discard-stack .card.under-2 { transform: translate(-6px, -6px); z-index: 0; }
+    .discard-stack .card.top { z-index: 2; animation: deal 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    .count {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .count strong {
+      color: var(--paper);
+      font-weight: 600;
+    }
+
+    .drawn-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.65rem;
+      min-height: 14rem;
+    }
+
+    .card {
+      width: 8.5rem;
+      height: 12.25rem;
+      border-radius: 0.65rem;
+      background: linear-gradient(165deg, #fffef9 0%, var(--paper) 100%);
+      border: 1px solid var(--paper-edge);
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.8) inset,
+        0 12px 28px var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 0.65rem 0.75rem;
+      color: var(--ink);
+      position: relative;
+      animation: deal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .card.red { color: var(--red); }
+    .card.joker { color: #2d6a4f; }
+
+    .card .corner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      font-weight: 600;
+    }
+
+    .card .corner .rank {
+      font-family: "Fraunces", serif;
+      font-size: 1.35rem;
+    }
+
+    .card .corner .suit {
+      font-size: 1.1rem;
+      margin-top: 0.1rem;
+    }
+
+    .card .corner.bottom {
+      align-self: flex-end;
+      transform: rotate(180deg);
+    }
+
+    .card .center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.25rem;
+      pointer-events: none;
+    }
+
+    .card .joker-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+      pointer-events: none;
+    }
+
+    .card .joker-label .star {
+      font-size: 2.5rem;
+      line-height: 1;
+    }
+
+    .card .joker-label span:last-child {
+      font-family: "Fraunces", serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .card.mini {
+      width: 3.4rem;
+      height: 4.9rem;
+      padding: 0.3rem 0.35rem;
+      border-radius: 0.35rem;
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.8) inset,
+        0 3px 8px var(--shadow);
+      animation: fade-in 0.3s ease both;
+      flex-shrink: 0;
+    }
+
+    .card.mini .corner .rank { font-size: 0.75rem; }
+    .card.mini .corner .suit { font-size: 0.7rem; }
+    .card.mini .center { font-size: 1.35rem; }
+    .card.mini .joker-label .star { font-size: 1.1rem; }
+    .card.mini .joker-label span:last-child { font-size: 0.45rem; letter-spacing: 0.04em; }
+    .card.mini .corner.bottom { display: none; }
+
+    .discard-stack .card .corner .rank { font-size: 1.05rem; }
+    .discard-stack .card .corner .suit { font-size: 0.9rem; }
+    .discard-stack .card .center { font-size: 2.4rem; }
+    .discard-stack .card .joker-label .star { font-size: 1.8rem; }
+    .discard-stack .card .joker-label span:last-child { font-size: 0.7rem; }
+
+    .placeholder {
+      width: 8.5rem;
+      height: 12.25rem;
+      border-radius: 0.65rem;
+      border: 2px dashed rgba(247, 243, 234, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+
+    .discard-panel {
+      width: 100%;
+      animation: rise 0.7s ease-out 0.18s both;
+    }
+
+    .discard-panel header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+      text-align: left;
+      animation: none;
+    }
+
+    .discard-panel h2 {
+      font-family: "Outfit", sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-shadow: none;
+    }
+
+    .discard-tray {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      min-height: 5.2rem;
+      padding: 0.85rem;
+      border-radius: 0.5rem;
+      background: rgba(0, 0, 0, 0.18);
+      border: 1px solid rgba(247, 243, 234, 0.1);
+      max-height: 12rem;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(247, 243, 234, 0.25) transparent;
+    }
+
+    .discard-tray .empty-msg {
+      color: var(--muted);
+      font-size: 0.875rem;
+      align-self: center;
+      width: 100%;
+      text-align: center;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+      width: 100%;
+      animation: rise 0.7s ease-out 0.22s both;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 500;
+      padding: 0.85rem 1.35rem;
+      border: none;
+      border-radius: 0.4rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #fff;
+    }
+
+    button.secondary {
+      background: rgba(247, 243, 234, 0.12);
+      color: var(--paper);
+      border: 1px solid rgba(247, 243, 234, 0.28);
+    }
+
+    button.secondary:hover:not(:disabled) {
+      background: rgba(247, 243, 234, 0.2);
+    }
+
+    button.reset {
+      background: transparent;
+      color: var(--gold);
+      border: 1px solid rgba(201, 162, 39, 0.45);
+    }
+
+    button.reset:hover:not(:disabled) {
+      background: rgba(201, 162, 39, 0.15);
+    }
+
+    .mode-hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+      min-height: 1.2em;
+      animation: rise 0.7s ease-out 0.3s both;
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes deal {
+      from {
+        opacity: 0;
+        transform: translateY(-24px) rotate(-6deg) scale(0.92);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) rotate(0) scale(1);
+      }
+    }
+
+    @keyframes fade-in {
+      from { opacity: 0; transform: translateX(-6px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @media (max-width: 640px) {
+      .stage {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto auto;
+        gap: 1.25rem;
+        align-items: end;
+      }
+
+      .drawn-area {
+        grid-column: 1 / -1;
+        order: -1;
+        min-height: 12rem;
+      }
+
+      .deck-stack,
+      .discard-stack {
+        width: 5.5rem;
+        height: 8rem;
+      }
+
+      #drawnArea > .card,
+      .placeholder {
+        width: 7.25rem;
+        height: 10.5rem;
+      }
+
+      .controls {
+        flex-direction: column;
+      }
+
+      button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="table">
+    <header>
+      <h1>Baraja Francesa</h1>
+      <p>52 cartas + 2 comodines</p>
+    </header>
+
+    <div class="stage">
+      <div class="pile-side">
+        <span class="label">Mazo</span>
+        <div class="deck-stack" id="deckVisual" aria-hidden="true">
+          <div class="back"></div>
+          <div class="back"></div>
+          <div class="back"></div>
+        </div>
+        <p class="count"><strong id="remaining">54</strong> cartas</p>
+      </div>
+
+      <div class="drawn-area">
+        <span class="label">Última carta</span>
+        <div id="drawnArea">
+          <div class="placeholder">
+            Elige un modo<br />y saca una carta
+          </div>
+        </div>
+      </div>
+
+      <div class="pile-side">
+        <span class="label">Descartes</span>
+        <div class="discard-stack" id="discardStack" aria-live="polite">
+          <div class="slot"></div>
+        </div>
+        <p class="count"><strong id="discardCount">0</strong> cartas</p>
+      </div>
+    </div>
+
+    <section class="discard-panel" aria-label="Pila de descartes">
+      <header>
+        <h2>Pila de descartes</h2>
+        <p class="count">Solo con «sin reposición»</p>
+      </header>
+      <div class="discard-tray" id="discardTray">
+        <p class="empty-msg">Aún no hay descartes</p>
+      </div>
+    </section>
+
+    <div class="controls">
+      <button type="button" class="primary" id="btnWith" title="La carta vuelve al mazo">
+        Con reposición
+      </button>
+      <button type="button" class="secondary" id="btnWithout" title="La carta va a descartes">
+        Sin reposición
+      </button>
+      <button type="button" class="reset" id="btnReset">
+        Resetear mazo
+      </button>
+    </div>
+
+    <p class="mode-hint" id="hint"></p>
+  </div>
+
+  <script>
+    const SUITS = [
+      { symbol: "♠", name: "picas", color: "black" },
+      { symbol: "♥", name: "corazones", color: "red" },
+      { symbol: "♦", name: "diamantes", color: "red" },
+      { symbol: "♣", name: "tréboles", color: "black" },
+    ];
+
+    const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+
+    function buildDeck() {
+      const deck = [];
+      for (const suit of SUITS) {
+        for (const rank of RANKS) {
+          deck.push({
+            rank,
+            suit: suit.symbol,
+            suitName: suit.name,
+            color: suit.color,
+            label: `${rank}${suit.symbol}`,
+            isJoker: false,
+          });
+        }
+      }
+      deck.push({
+        rank: "★",
+        suit: "",
+        suitName: "comodín",
+        color: "joker",
+        label: "Comodín A",
+        isJoker: true,
+        jokerId: "A",
+      });
+      deck.push({
+        rank: "★",
+        suit: "",
+        suitName: "comodín",
+        color: "joker",
+        label: "Comodín B",
+        isJoker: true,
+        jokerId: "B",
+      });
+      return deck;
+    }
+
+    function shuffle(array) {
+      const a = [...array];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    const els = {
+      remaining: document.getElementById("remaining"),
+      discardCount: document.getElementById("discardCount"),
+      deckVisual: document.getElementById("deckVisual"),
+      discardStack: document.getElementById("discardStack"),
+      discardTray: document.getElementById("discardTray"),
+      drawnArea: document.getElementById("drawnArea"),
+      hint: document.getElementById("hint"),
+      btnWith: document.getElementById("btnWith"),
+      btnWithout: document.getElementById("btnWithout"),
+      btnReset: document.getElementById("btnReset"),
+    };
+
+    let deck = [];
+    let discard = [];
+
+    function resetDeck() {
+      deck = shuffle(buildDeck());
+      discard = [];
+      els.drawnArea.innerHTML =
+        '<div class="placeholder">Elige un modo<br />y saca una carta</div>';
+      els.hint.textContent = "Mazo barajado. Listo para jugar.";
+      renderDiscard();
+      updateUI();
+    }
+
+    function updateUI() {
+      els.remaining.textContent = String(deck.length);
+      els.discardCount.textContent = String(discard.length);
+      els.deckVisual.classList.toggle("empty", deck.length === 0);
+      els.btnWithout.disabled = deck.length === 0;
+      els.btnWith.disabled = deck.length === 0;
+    }
+
+    function cardHtml(card, extraClass = "") {
+      const colorClass = card.isJoker ? "joker" : card.color === "red" ? "red" : "";
+      const classes = ["card", colorClass, extraClass].filter(Boolean).join(" ");
+      if (card.isJoker) {
+        return `
+          <article class="${classes}" aria-label="${card.label}">
+            <div class="corner">
+              <span class="rank">★</span>
+            </div>
+            <div class="joker-label">
+              <span class="star">★</span>
+              <span>Joker ${card.jokerId}</span>
+            </div>
+            <div class="corner bottom">
+              <span class="rank">★</span>
+            </div>
+          </article>
+        `;
+      }
+      return `
+        <article class="${classes}" aria-label="${card.rank} de ${card.suitName}">
+          <div class="corner">
+            <span class="rank">${card.rank}</span>
+            <span class="suit">${card.suit}</span>
+          </div>
+          <div class="center">${card.suit}</div>
+          <div class="corner bottom">
+            <span class="rank">${card.rank}</span>
+            <span class="suit">${card.suit}</span>
+          </div>
+        </article>
+      `;
+    }
+
+    function showCard(card) {
+      els.drawnArea.innerHTML = cardHtml(card);
+    }
+
+    function renderDiscard() {
+      const topCards = discard.slice(-3);
+      let stackHtml = '<div class="slot"></div>';
+      topCards.forEach((card, i) => {
+        const fromTop = topCards.length - 1 - i;
+        const layer =
+          fromTop === 0 ? "top" : fromTop === 1 ? "under-1" : "under-2";
+        stackHtml += cardHtml(card, layer);
+      });
+      els.discardStack.innerHTML = stackHtml;
+
+      if (discard.length === 0) {
+        els.discardTray.innerHTML = '<p class="empty-msg">Aún no hay descartes</p>';
+        return;
+      }
+
+      // Newest first so the latest discard is easy to spot
+      const reversed = [...discard].reverse();
+      els.discardTray.innerHTML = reversed.map((card) => cardHtml(card, "mini")).join("");
+    }
+
+    function draw(withReplacement) {
+      if (deck.length === 0) {
+        els.hint.textContent = "El mazo está vacío. Resetea para seguir.";
+        return;
+      }
+
+      const index = Math.floor(Math.random() * deck.length);
+      const card = deck[index];
+
+      if (!withReplacement) {
+        deck.splice(index, 1);
+        discard.push(card);
+        renderDiscard();
+      }
+
+      showCard(card);
+      els.hint.textContent = withReplacement
+        ? `${card.label} — vuelve al mazo (${deck.length} en el mazo).`
+        : `${card.label} — a descartes (${discard.length} descartadas, ${deck.length} en el mazo).`;
+      updateUI();
+    }
+
+    els.btnWith.addEventListener("click", () => draw(true));
+    els.btnWithout.addEventListener("click", () => draw(false));
+    els.btnReset.addEventListener("click", resetDeck);
+
+    resetDeck();
+  </script>
+</body>
+</html>
