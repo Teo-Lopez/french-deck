@@ -612,17 +612,60 @@
       btnReset: document.getElementById("btnReset"),
     };
 
+    const STORAGE_KEY = "french-card-deck:v1";
+
     let deck = [];
     let discard = [];
+    let lastCard = null;
+
+    function saveState() {
+      const state = {
+        deck,
+        discard,
+        lastCard,
+        hint: els.hint.textContent,
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // Storage full or unavailable — ignore
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const state = JSON.parse(raw);
+        if (!Array.isArray(state.deck) || !Array.isArray(state.discard)) return false;
+        deck = state.deck;
+        discard = state.discard;
+        lastCard = state.lastCard ?? null;
+        els.hint.textContent = state.hint || "Partida restaurada.";
+        if (lastCard) {
+          showCard(lastCard);
+        } else {
+          els.drawnArea.innerHTML =
+            '<div class="placeholder">Elige un modo<br />y saca una carta</div>';
+        }
+        renderDiscard();
+        updateUI();
+        return true;
+      } catch {
+        return false;
+      }
+    }
 
     function resetDeck() {
       deck = shuffle(buildDeck());
       discard = [];
+      lastCard = null;
       els.drawnArea.innerHTML =
         '<div class="placeholder">Elige un modo<br />y saca una carta</div>';
       els.hint.textContent = "Mazo barajado. Listo para jugar.";
       renderDiscard();
       updateUI();
+      saveState();
     }
 
     function updateUI() {
@@ -695,6 +738,7 @@
     function draw(withReplacement) {
       if (deck.length === 0) {
         els.hint.textContent = "El mazo está vacío. Resetea para seguir.";
+        saveState();
         return;
       }
 
@@ -707,18 +751,22 @@
         renderDiscard();
       }
 
+      lastCard = card;
       showCard(card);
       els.hint.textContent = withReplacement
         ? `${card.label} — vuelve al mazo (${deck.length} en el mazo).`
         : `${card.label} — a descartes (${discard.length} descartadas, ${deck.length} en el mazo).`;
       updateUI();
+      saveState();
     }
 
     els.btnWith.addEventListener("click", () => draw(true));
     els.btnWithout.addEventListener("click", () => draw(false));
     els.btnReset.addEventListener("click", resetDeck);
 
-    resetDeck();
+    if (!loadState()) {
+      resetDeck();
+    }
   </script>
 </body>
 </html>
